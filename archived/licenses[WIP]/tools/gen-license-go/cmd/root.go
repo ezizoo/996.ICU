@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"path"
 	"strings"
-	"io/ioutil"
 
 	"github.com/spf13/cobra"
 )
@@ -54,13 +53,16 @@ func Execute() {
 
 func init() {
 	// Read all filenames from licenses directory.
-	files, err := ioutil.ReadDir("./licenses")
-	handleError(err)
-	for _, file := range files {
-			if file.IsDir() {
+	entries, err := os.ReadDir("./licenses")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+	for _, entry := range entries {
+			if entry.IsDir() {
 					continue
 			} else {
-					LICENSES = append(LICENSES, strings.TrimSuffix(file.Name(), path.Ext(file.Name())))
+					LICENSES = append(LICENSES, strings.TrimSuffix(entry.Name(), path.Ext(entry.Name())))
 			}
 	}
 

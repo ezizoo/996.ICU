@@ -18,15 +18,22 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"errors"
-	"io/ioutil"
 
 	"github.com/spf13/cobra"
 )
 
 var template string
 var licensePathTemplate, icuPathTemplate = "licenses/%s.txt", "licenses/templates/996.icu.template.%s.txt"
+
+// validICULanguages defines the allowed language codes for the --996icu flag
+// to prevent path traversal attacks via user-supplied input.
+var validICULanguages = map[string]bool{
+	"en-us": true,
+	"zh-cn": true,
+}
 
 // genCmd represents the gen command
 var genCmd = &cobra.Command{
@@ -58,15 +65,24 @@ gen-license-go gen mit --996icu en-us`,
 		return nil
 	},
 	Run: func(cmd *cobra.Command, args []string) {
-		licenseContent, err := ioutil.ReadFile(fmt.Sprintf(licensePathTemplate, args[0]))
+		licenseContent, err := os.ReadFile(fmt.Sprintf(licensePathTemplate, args[0]))
 		handleError(err)
 		if template != "" {
-			icuTemplate, err := ioutil.ReadFile(fmt.Sprintf(icuPathTemplate, template))
+			if !validICULanguages[template] {
+				fmt.Printf("error: invalid language choice '%s'\n", template)
+				fmt.Print("note: choose one from (")
+				for lang := range validICULanguages {
+					fmt.Printf("'%s', ", lang)
+				}
+				fmt.Println(")")
+				os.Exit(1)
+			}
+			icuTemplate, err := os.ReadFile(fmt.Sprintf(icuPathTemplate, template))
 			handleError(err)
 			newLicenseContent := strings.Replace(strings.Replace(string(icuTemplate), "{other}", string(args[0]), -1), "{content}", string(licenseContent), 1)
-			handleError(ioutil.WriteFile("LICENSE", []byte(newLicenseContent), 0644))
+			handleError(os.WriteFile("LICENSE", []byte(newLicenseContent), 0644))
 		} else {
-			handleError(ioutil.WriteFile("LICENSE", licenseContent, 0644))
+			handleError(os.WriteFile("LICENSE", licenseContent, 0644))
 		}
 	},
 }
@@ -89,7 +105,8 @@ func init() {
 
 func handleError(e error) {
 	if e != nil {
-		panic(e)
+		fmt.Fprintf(os.Stderr, "error: %v\n", e)
+		os.Exit(1)
 	}
 }
 
