@@ -2,6 +2,7 @@ use clap::*;
 use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
+use std::process;
 
 /*
 
@@ -66,9 +67,12 @@ fn main() {
                .value_name("LANGUAGE")
                .help("expand license with 996ICU license, choose a language parameter or default zh-cn"))
           ;
-     let mut write = vec![0u8; 4096];
-     app.write_help(&mut write).expect("write help message to buffer");
-     let help_msg = String::from_utf8_lossy(&write);
+     let mut write_buf = vec![0u8; 4096];
+     if let Err(e) = app.write_help(&mut write_buf) {
+          eprintln!("error: failed to generate help message: {}", e);
+          process::exit(1);
+     }
+     let help_msg = String::from_utf8_lossy(&write_buf);
      let matches = app.get_matches();
      if matches.is_present("list") {
           for license in all_licenses.keys() {
@@ -82,24 +86,41 @@ fn main() {
           return;
      };
      if let Some(&content) = all_licenses.get(&license_type) {
-          let mut file = OpenOptions::new()
+          let mut file = match OpenOptions::new()
                .write(true)
                .create(true)
-               .open("LICENSE")
-               .expect("open or create LICENSE file");
+               .open("LICENSE") {
+               Ok(f) => f,
+               Err(e) => {
+                    eprintln!("error: failed to open or create LICENSE file: {}", e);
+                    process::exit(1);
+               }
+          };
           let output = if let Some(icu) = matches.value_of("996icu") {
                let template = match icu.trim().to_lowercase().as_str() {
-                    "zh" | "zh-cn" | "zh-hans" => all_icus.get("zh-cn").unwrap(),
-                    "" | "en" | "en-us" => all_icus.get("en-us").unwrap(),
-                    _ => {
-                         println!("error: invalid language choice '{}'", icu);
-                         print!("note: choose one from (");
-                         for license in all_icus.keys() {
-                              print!("'{}', ", license)
+                    "zh" | "zh-cn" | "zh-hans" => match all_icus.get("zh-cn") {
+                         Some(t) => t,
+                         None => {
+                              eprintln!("error: zh-cn template not found");
+                              process::exit(1);
                          }
-                         println!(")");
-                         println!("help: use '-h' for more information");
-                         return;
+                    },
+                    "" | "en" | "en-us" => match all_icus.get("en-us") {
+                         Some(t) => t,
+                         None => {
+                              eprintln!("error: en-us template not found");
+                              process::exit(1);
+                         }
+                    },
+                    _ => {
+                         eprintln!("error: invalid language choice '{}'", icu);
+                         eprint!("note: choose one from (");
+                         for license in all_icus.keys() {
+                              eprint!("'{}', ", license)
+                         }
+                         eprintln!(")");
+                         eprintln!("help: use '-h' for more information");
+                         process::exit(1);
                     }
                };
                template
@@ -108,15 +129,18 @@ fn main() {
           } else {
                String::from(content)
           };
-          file.write_fmt(format_args!("{}", output))
-               .expect("write to LICENSE file");
-     } else {
-          println!("error: invalid license choice '{}'", license_type);
-          print!("note: choose one from (");
-          for license in all_licenses.keys() {
-               print!("'{}', ", license)
+          if let Err(e) = file.write_fmt(format_args!("{}", output)) {
+               eprintln!("error: failed to write to LICENSE file: {}", e);
+               process::exit(1);
           }
-          println!(")");
-          println!("help: use '-h' for more information");
+     } else {
+          eprintln!("error: invalid license choice '{}'", license_type);
+          eprint!("note: choose one from (");
+          for license in all_licenses.keys() {
+               eprint!("'{}', ", license)
+          }
+          eprintln!(")");
+          eprintln!("help: use '-h' for more information");
+          process::exit(1);
      }
 }

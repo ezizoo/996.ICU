@@ -18,6 +18,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"errors"
 	"io/ioutil"
@@ -57,17 +58,26 @@ gen-license-go gen mit --996icu en-us`,
 		}
 		return nil
 	},
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		licenseContent, err := ioutil.ReadFile(fmt.Sprintf(licensePathTemplate, args[0]))
-		handleError(err)
+		if err != nil {
+			return fmt.Errorf("failed to read license file for '%s': %w", args[0], err)
+		}
 		if template != "" {
 			icuTemplate, err := ioutil.ReadFile(fmt.Sprintf(icuPathTemplate, template))
-			handleError(err)
+			if err != nil {
+				return fmt.Errorf("failed to read 996icu template for language '%s': %w", template, err)
+			}
 			newLicenseContent := strings.Replace(strings.Replace(string(icuTemplate), "{other}", string(args[0]), -1), "{content}", string(licenseContent), 1)
-			handleError(ioutil.WriteFile("LICENSE", []byte(newLicenseContent), 0644))
+			if err := ioutil.WriteFile("LICENSE", []byte(newLicenseContent), 0644); err != nil {
+				return fmt.Errorf("failed to write LICENSE file: %w", err)
+			}
 		} else {
-			handleError(ioutil.WriteFile("LICENSE", licenseContent, 0644))
+			if err := ioutil.WriteFile("LICENSE", licenseContent, 0644); err != nil {
+				return fmt.Errorf("failed to write LICENSE file: %w", err)
+			}
 		}
+		return nil
 	},
 }
 
@@ -87,10 +97,9 @@ func init() {
 	genCmd.Flags().StringVar(&template, "996icu", "", "incorporate a specific license into 996icu license")
 }
 
-func handleError(e error) {
-	if e != nil {
-		panic(e)
-	}
+func exitWithError(msg string, err error) {
+	fmt.Fprintf(os.Stderr, "error: %s: %v\n", msg, err)
+	os.Exit(1)
 }
 
 func isValidLicense(license string) bool {

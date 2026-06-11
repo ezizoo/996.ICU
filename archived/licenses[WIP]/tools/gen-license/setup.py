@@ -1,3 +1,5 @@
+import os
+import sys
 from setuptools import setup, find_packages
 
 PROJ_NAME = "gen-license"
@@ -14,12 +16,20 @@ VERSION = "0.0.2"
 DESCRIPTION = "Generate LICENSE Files"
 
 # * 长描述
-with open("README.md", "rt", encoding="utf-8") as file:
-    LONG_DESCRIPTION = file.read()
+try:
+    with open("README.md", "rt", encoding="utf-8") as file:
+        LONG_DESCRIPTION = file.read()
+except IOError as e:
+    print("warning: could not read README.md: {}".format(e), file=sys.stderr)
+    LONG_DESCRIPTION = DESCRIPTION
 
 # * 协议
-with open("LICENSE", "rt", encoding="utf-8") as file:
-    LICENSE = file.read()
+try:
+    with open("LICENSE", "rt", encoding="utf-8") as file:
+        LICENSE = file.read()
+except IOError as e:
+    print("warning: could not read LICENSE: {}".format(e), file=sys.stderr)
+    LICENSE = ""
 
 # * 包的分类
 CLASSIFIERS = []
