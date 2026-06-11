@@ -57,7 +57,7 @@ func init() {
 	files, err := ioutil.ReadDir("./licenses")
 	handleError(err)
 	for _, file := range files {
-			if file.IsDir() {
+			if file.IsDir() || strings.HasPrefix(file.Name(), "996.icu.template.") {
 					continue
 			} else {
 					LICENSES = append(LICENSES, strings.TrimSuffix(file.Name(), path.Ext(file.Name())))
