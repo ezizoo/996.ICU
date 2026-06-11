@@ -1,0 +1,26 @@
+{
+  "licenses": [
+    "agpl-3.0",
+    "apache-2.0",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "epl-2.0",
+    "gpl-2.0",
+    "gpl-3.0",
+    "lgpl-2.1",
+    "lgpl-3.0",
+    "mit",
+    "mpl-2.0",
+    "unlicenses",
+    "996icu-0.1"
+  ],
+  "icu_templates": {
+    "en-us": "996.icu.template.en-us.txt",
+    "zh-cn": "996.icu.template.zh-cn.txt"
+  },
+  "language_aliases": {
+    "zh": "zh-cn",
+    "zh-hans": "zh-cn",
+    "en": "en-us"
+  }
+}

@@ -26,7 +26,7 @@ import (
 )
 
 var template string
-var licensePathTemplate, icuPathTemplate = "licenses/%s.txt", "licenses/templates/996.icu.template.%s.txt"
+var licensePathTemplate, icuPathTemplate = "licenses/%s.txt", "licenses/996.icu.template.%s.txt"
 
 // genCmd represents the gen command
 var genCmd = &cobra.Command{

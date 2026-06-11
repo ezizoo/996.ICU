@@ -1,0 +1,1 @@
+../../shared/licenses/996.icu.template.zh-cn.txt

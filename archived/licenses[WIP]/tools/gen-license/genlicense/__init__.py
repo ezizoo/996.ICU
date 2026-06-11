@@ -1,23 +1,18 @@
 from argparse import ArgumentParser, _HelpAction
 from pkgutil import get_data
 from sys import exit
+import json
+import os
 
-# flie basename no extension
-LICENSES = [
-    "agpl-3.0",
-    "apache-2.0",
-    "bsd-2-clause",
-    "bsd-3-clause",
-    "epl-2.0",
-    "gpl-2.0",
-    "gpl-3.0",
-    "lgpl-2.1",
-    "lgpl-3.0",
-    "mit",
-    "mpl-2.0",
-    "unlicenses",
-    "996icu-0.1",
-]
+# Load license list from shared manifest
+_SHARED_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "shared")
+_MANIFEST_PATH = os.path.join(_SHARED_DIR, "licenses.json")
+
+with open(_MANIFEST_PATH, "r", encoding="utf-8") as _f:
+    _MANIFEST = json.load(_f)
+
+LICENSES = _MANIFEST["licenses"]
+LANGUAGE_ALIASES = _MANIFEST["language_aliases"]
 
 
 def getparser():
@@ -48,19 +43,11 @@ def getparser():
 def select_template(language_code):
     """choose a 996icu LICENSE template according to *language_code*
     """
-    map_ = {
-        "zh": "zh-cn",
-        "zh-cn": "zh-cn",
-        "zh-hans": "zh-cn",
-        "en": "en-us",
-        "en-us": "en-us",
-    }
+    resolved = LANGUAGE_ALIASES.get(language_code, language_code)
 
     template = get_data(
         __package__,
-        "licenses/996.icu.template.{}.txt".format(
-            map_.get(language_code, "zh-cn")
-        )
+        "licenses/996.icu.template.{}.txt".format(resolved)
     ).decode("utf-8")
 
     return template
