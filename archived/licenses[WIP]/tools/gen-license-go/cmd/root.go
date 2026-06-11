@@ -47,7 +47,7 @@ a brand new license: 996.icu, defined by this repository.`,
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Println(err)
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
 }
@@ -55,7 +55,10 @@ func Execute() {
 func init() {
 	// Read all filenames from licenses directory.
 	files, err := ioutil.ReadDir("./licenses")
-	handleError(err)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: failed to read licenses directory: %v\n", err)
+		os.Exit(1)
+	}
 	for _, file := range files {
 			if file.IsDir() {
 					continue

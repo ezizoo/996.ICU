@@ -1,6 +1,7 @@
 from argparse import ArgumentParser, _HelpAction
 from pkgutil import get_data
 from sys import exit
+import sys
 
 # flie basename no extension
 LICENSES = [
@@ -56,14 +57,19 @@ def select_template(language_code):
         "en-us": "en-us",
     }
 
-    template = get_data(
-        __package__,
-        "licenses/996.icu.template.{}.txt".format(
-            map_.get(language_code, "zh-cn")
-        )
-    ).decode("utf-8")
+    resolved_code = map_.get(language_code, "zh-cn")
+    resource_path = "licenses/996.icu.template.{}.txt".format(resolved_code)
 
-    return template
+    data = get_data(__package__, resource_path)
+    if data is None:
+        print(
+            "error: could not load 996icu template '{}'"
+            .format(resource_path),
+            file=sys.stderr,
+        )
+        exit(1)
+
+    return data.decode("utf-8")
 
 
 def main():
@@ -82,10 +88,17 @@ def main():
             parser.print_help()
             parser.exit()
 
-        resource = get_data(
-            __package__,
-            "licenses/{code}.txt".format(code=args.code)
-        ).decode("utf-8")
+        resource_path = "licenses/{code}.txt".format(code=args.code)
+        data = get_data(__package__, resource_path)
+        if data is None:
+            print(
+                "error: could not load license resource '{}'"
+                .format(resource_path),
+                file=sys.stderr,
+            )
+            exit(1)
+
+        resource = data.decode("utf-8")
 
         if args.icu is not None:  # --996icu option enabled
             template = select_template(args.icu)
@@ -98,7 +111,14 @@ def main():
         else:  # common license
             output = resource.encode("utf-8")
 
-        with open("LICENSE", "wb") as file:
-            file.write(output)
+        try:
+            with open("LICENSE", "wb") as file:
+                file.write(output)
+        except IOError as e:
+            print(
+                "error: failed to write LICENSE file: {}".format(e),
+                file=sys.stderr,
+            )
+            exit(1)
 
         exit(0)
